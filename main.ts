@@ -87,7 +87,10 @@ await runBot({
     for (const [mint, pos] of state.positions) {
       if (orders.length >= cap) break;
       const curve = state.curves.get(mint);
-      if (!curve || curve.complete || pos.cost_lamports === 0n) continue;
+      // A drained curve can report zero token reserves; dividing by it
+      // would throw and lose the whole batch, exits included.
+      if (!curve || curve.complete || pos.cost_lamports === 0n
+        || curve.virtual_token_reserves === 0n) continue;
       const value = (pos.token_amount * curve.virtual_quote_reserves)
         / curve.virtual_token_reserves;
       const ratio = (value * 10000n) / pos.cost_lamports; // 10000 = breakeven
